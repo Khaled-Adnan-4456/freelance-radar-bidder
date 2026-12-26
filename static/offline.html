@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>غير متصل بالخادم | الراصد والمُقدِّم الذكي</title>
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #115e59 100%);
+      color: #f8fafc;
+      text-align: center;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(94, 234, 212, 0.28);
+      border-radius: 22px;
+      padding: 36px 32px;
+      max-width: 460px;
+      width: 100%;
+    }
+    .logo { width: 72px; height: 72px; border-radius: 16px; margin-bottom: 12px; }
+    h1 { margin: 8px 0 10px; font-size: 22px; color: #5eead4; }
+    p { margin: 0 0 22px; color: #cbd5e1; line-height: 1.75; font-size: 15px; }
+    button {
+      background: #14b8a6;
+      color: #042f2e;
+      border: none;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 15px;
+      padding: 12px 26px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="/icons/icon-192.png" alt="الراصد والمُقدِّم الذكي" />
+    <h1>الخادم المحلي متوقف أو لا يوجد اتصال</h1>
+    <p>تأكد من تشغيل تطبيق <b>الراصد والمُقدِّم الذكي</b> عبر <code>run_app.bat</code> أو اتصال الإنترنت ثم أعد المحاولة.</p>
+    <button type="button" onclick="window.location.reload()">إعادة المحاولة 🔄</button>
+  </main>
+</body>
+</html>

@@ -1,0 +1,117 @@
+{
+  "name": "مطور ويب وذكاء اصطناعي مستقل",
+  "level": "مبتدئ إلى متوسط",
+  "level_en": "beginner_to_intermediate",
+  "summary": "مطور ومستقل بمستوى مبتدئ إلى متوسط، متخصص في المشاريع الصغيرة إلى المتوسطة ذات المتطلبات الواضحة وسريعة التنفيذ في تطوير الويب ببايثون، حلول الذكاء الاصطناعي والبيانات، النماذج الأولية للواجهات، والتقارير التقنية. أستبعد مشاريع الشركات الضخمة والأنظمة المعقدة طويلة الأمد.",
+  "target_project_scope": {
+    "prefer": [
+      "مشاريع صغيرة إلى متوسطة",
+      "متطلبات واضحة ومحددة",
+      "مدة تنفيذ سريعة (1 إلى 14 يوماً)",
+      "ميزانية مناسبة لمستوى مبتدئ إلى متوسط (25$ إلى 500$)"
+    ],
+    "exclude": [
+      "مشاريع الشركات الضخمة (Enterprise)",
+      "الأنظمة المعقدة متعددة الفرق أو طويلة الأمد",
+      "عقود الصيانة السنوية أو الدوام الكامل",
+      "الأنظمة المحاسبية ERP الضخمة أو منصات البنوك"
+    ]
+  },
+  "domains": {
+    "web_python": {
+      "label": "تطوير الويب وبايثون",
+      "enabled": true,
+      "skills": [
+        "Python",
+        "Flask",
+        "Streamlit",
+        "بناء مواقع ومتاجر إلكترونية عملية",
+        "صفحات هبوط (Landing Pages)",
+        "متاجر بسلة تسوق وطلب عبر واتساب",
+        "سكربتات أتمتة ومعالجة ملفات",
+        "سحب بيانات (Web Scraping)",
+        "HTML / CSS / JavaScript"
+      ]
+    },
+    "ai_data": {
+      "label": "الذكاء الاصطناعي والبيانات",
+      "enabled": true,
+      "skills": [
+        "وكلاء ذكاء اصطناعي (AI Agents)",
+        "تطبيقات Gemini / LLM",
+        "رؤية حاسوب (OpenCV / YOLO)",
+        "تعلم آلي وتحليل بيانات (scikit-learn / TensorFlow)",
+        "تنظيف ومعالجة البيانات (Pandas / Excel / CSV)"
+      ]
+    },
+    "ui_tech_content": {
+      "label": "واجهات ومحتوى تقني",
+      "enabled": true,
+      "skills": [
+        "نماذج مبدئية للواجهات (Figma)",
+        "تصميم تجربة مستخدم أولية (UI/UX Wireframes)",
+        "إعداد وتنسيق التقارير التقنية",
+        "توثيق المشاريع البرمجية والعروض التقنية"
+      ]
+    },
+    "voiceover": {
+      "label": "التعليق الصوتي (مسار اختياري)",
+      "enabled": false,
+      "skills": [
+        "تعليق صوتي بالعربية الفصحى",
+        "سرد وثائقي وكتب صوتية",
+        "تسجيل بيانات صوتية للذكاء الاصطناعي (Voice Datasets)"
+      ]
+    }
+  },
+  "portfolio_links": [
+    {
+      "title": "متجر إلكتروني عملي بسلة وطلب عبر واتساب",
+      "domain": "web_python",
+      "url": "https://example.com/whatsapp-store-demo",
+      "description": "متجر ويب سريع ومتجاوب يدعم سلة المشتريات وإرسال الطلب مباشرة إلى واتساب بدون تعقيد.",
+      "tags": ["متجر", "واتساب", "ويب", "صفحة هبوط", "flask", "ecommerce", "store"]
+    },
+    {
+      "title": "تطبيقات ذكاء اصطناعي ورؤية حاسوب (GitHub)",
+      "domain": "ai_data",
+      "url": "https://github.com/your-username/ai-vision-agents",
+      "description": "نماذج عملية لوكلاء ذكاء اصطناعي وكشف كائنات باستخدام YOLO وOpenCV ولوحات Streamlit.",
+      "tags": ["ذكاء اصطناعي", "ai", "agent", "yolo", "opencv", "streamlit", "python", "تحليل بيانات", "tensorflow", "machine learning"]
+    },
+    {
+      "title": "حساب GitHub — سكربتات أتمتة ومشاريع بايثون",
+      "domain": "web_python",
+      "url": "https://github.com/your-username",
+      "description": "مجموعة سكربتات أتمتة، سحب بيانات، معالجة ملفات Excel/PDF وتطبيقات Flask وStreamlit.",
+      "tags": ["python", "بايثون", "أتمتة", "سكربت", "scraping", "flask", "streamlit", "excel", "معالجة ملفات"]
+    },
+    {
+      "title": "نماذج واجهات Figma وتقارير تقنية",
+      "domain": "ui_tech_content",
+      "url": "https://www.figma.com/@your-username",
+      "description": "نماذج مبدئية لصفحات هبوط وتطبيقات ويب وتقارير تقنية منسقة باحترافية.",
+      "tags": ["figma", "فيجما", "واجهات", "ui", "ux", "تقرير", "تقارير تقنية", "نموذج مبدئي"]
+    },
+    {
+      "title": "عينات تعليق صوتي بالعربية الفصحى وسرد وثائقي",
+      "domain": "voiceover",
+      "url": "https://soundcloud.com/your-username/arabic-voiceover-samples",
+      "description": "عينات صوتية نقية بالعربية الفصحى للسرد الوثائقي والكتب الصوتية وتسجيل بيانات AI.",
+      "tags": ["تعليق صوتي", "صوتي", "فصحى", "وثائقي", "كتب صوتية", "voiceover", "dubbing", "audio"]
+    }
+  ],
+  "opportunity_priority": {
+    "max_age_hours": 2,
+    "max_bids": 15,
+    "min_alert_score": 80
+  },
+  "proposal_preferences": {
+    "tone": "ودود، عملي، ومباشر بعيد عن المبالغة والقوالب المكررة",
+    "language": "العربية",
+    "default_hourly_rate_usd": 15,
+    "min_bid_usd": 25,
+    "max_bid_usd": 450,
+    "include_portfolio_link_in_text": true
+  }
+}

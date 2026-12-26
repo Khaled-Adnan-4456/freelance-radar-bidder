@@ -1,0 +1,17 @@
+# واجهة الاستخدام والبيانات
+streamlit>=1.39.0
+pandas>=2.2.0
+
+# سحب البيانات وتحليل HTML
+requests>=2.32.0
+beautifulsoup4>=4.12.3
+lxml>=5.3.0
+
+# أتمتة المتصفح الآمنة (Persistent Context)
+playwright>=1.49.0
+
+# محرك الذكاء الاصطناعي (Gemini API الرسمي الحديث)
+google-genai>=1.0.0
+
+# إدارة متغيرات البيئة
+python-dotenv>=1.0.1

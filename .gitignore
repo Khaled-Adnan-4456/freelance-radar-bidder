@@ -1,0 +1,41 @@
+# البيئة الافتراضية وملفات بايثون
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# مفاتيح وأسرار وإعدادات محلية حساسة (ممنوع رفعها على GitHub)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*secret*
+runtime_settings.json
+
+# جلسة المتصفح الدائمة (تحتوي كوكيز تسجيل الدخول — لا ترفعها أبداً!)
+browser_profile/
+
+# قاعدة البيانات المحلية وملفات السجلات المؤقتة
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.tmp
+tmp/
+temp/
+
+# حزم الويب إن وُجدت
+node_modules/
+dist/
+.next/
+
+# ملفات النظام ومحررات الأكواد
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
