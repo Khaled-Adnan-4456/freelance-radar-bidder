@@ -198,10 +198,32 @@ class BaseScraper(ABC):
 
         try:
             from playwright.sync_api import sync_playwright
-        except ImportError as exc:
-            raise RuntimeError(
-                f"منصة ({self.platform_name_ar}) تتطلب Playwright لجلب محتوى الصفحة، والمكتبة غير مثبتة بعد."
-            ) from exc
+        except ImportError:
+            # استخدام محرك Chrome/Edge المدمج تلقائياً عند عدم تثبيت playwright
+            from submitters.cdp_compat import CDPBrowserContext
+
+            ctx = CDPBrowserContext(user_data_dir=BROWSER_PROFILE_DIR, locale="ar-SA")
+            try:
+                page = ctx.pages[0] if ctx.pages else ctx.new_page()
+                page.goto(url, wait_until="domcontentloaded", timeout=40000)
+                if wait_selector:
+                    try:
+                        page.wait_for_selector(wait_selector, timeout=10000)
+                    except Exception:
+                        pass
+                page.wait_for_timeout(wait_ms)
+                html_text = page.content()
+                if detect_bot_challenge(html_text, 200):
+                    raise RuntimeError(
+                        f"الموقع ({self.platform_name_ar}) عرض صفحة تحقق بشري (CAPTCHA/Cloudflare). "
+                        f"افتح الموقع يدوياً من زر «تسجيل الدخول اليدوي» لحل التحقق وحفظ الجلسة."
+                    )
+                return html_text
+            finally:
+                try:
+                    ctx.close()
+                except Exception:
+                    pass
 
         BROWSER_PROFILE_DIR.mkdir(parents=True, exist_ok=True)
         launch_kwargs = {

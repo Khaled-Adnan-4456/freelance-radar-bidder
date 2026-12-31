@@ -9,11 +9,12 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import contextmanager
 import random
 import sys
 import threading
 import time
-from typing import Iterable
+from typing import Iterable, Iterator
 
 from config import (
     BROWSER_PROFILE_DIR,
@@ -68,6 +69,46 @@ def _launch_persistent_context(playwright):
     )
 
 
+@contextmanager
+def open_persistent_browser(control: BiddingSessionControl) -> Iterator[object]:
+    """
+    مدير سياق موحّد لفتح المتصفح الدائم (`browser_profile/`):
+    - يستخدم `playwright` إذا كان مثبّتاً.
+    - وإذا لم يكن `playwright` مثبّتاً بعد، ينتقل تلقائياً لمحرك Chrome/Edge المدمج (`cdp_compat.py`)
+      ليعمل التقديم وتسجيل الدخول فوراً بدون أي تحميل إضافي.
+    """
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        from submitters.cdp_compat import CDPBrowserContext
+
+        control.add_log(
+            f"🌐 فتح Chrome/Edge مباشرة عبر المحرك المدمج مع الجلسة الدائمة ({BROWSER_PROFILE_DIR.name}/)..."
+        )
+        ctx = CDPBrowserContext(user_data_dir=BROWSER_PROFILE_DIR, locale="ar-SA")
+        try:
+            yield ctx
+        finally:
+            try:
+                ctx.close()
+            except Exception:
+                pass
+        return
+
+    control.add_log(
+        f"🌐 فتح المتصفح عبر Playwright مع ملف الجلسة الدائم ({BROWSER_PROFILE_DIR.name}/)..."
+    )
+    with sync_playwright() as p:
+        ctx = _launch_persistent_context(p)
+        try:
+            yield ctx
+        finally:
+            try:
+                ctx.close()
+            except Exception:
+                pass
+
+
 def _run_batch_worker(
     tasks: list[BidTask],
     control: BiddingSessionControl,
@@ -78,126 +119,106 @@ def _run_batch_worker(
     delay_min = max(10, int(settings.get("project_delay_min", int(PROJECT_DELAY_MIN_SEC))))
     delay_max = max(delay_min, int(settings.get("project_delay_max", int(PROJECT_DELAY_MAX_SEC))))
 
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        control.add_log(
-            "❌ مكتبة Playwright غير مثبتة. نفّذ: pip install playwright && playwright install chromium",
-            level="error",
-        )
-        control.finish()
-        return
-
     any_fill_only_done = False
 
     try:
-        control.add_log(
-            f"🌐 فتح متصفح Chromium بملف الجلسة الدائم ({BROWSER_PROFILE_DIR.name}/)..."
-        )
-        with sync_playwright() as p:
-            context = _launch_persistent_context(p)
-            try:
-                for idx, task in enumerate(tasks, start=1):
-                    if control.is_stopped():
-                        control.add_log("تم إيقاف الدفعة قبل إكمال بقية المشاريع.", level="warning")
-                        break
+        with open_persistent_browser(control) as context:
+            for idx, task in enumerate(tasks, start=1):
+                if control.is_stopped():
+                    control.add_log("تم إيقاف الدفعة قبل إكمال بقية المشاريع.", level="warning")
+                    break
 
-                    control.set_progress(idx, task.project_title)
+                control.set_progress(idx, task.project_title)
 
-                    # 1. قاعدة أمان إلزامية: منع التقديم المزدوج عبر SQLite
-                    already, prev_status = db.is_already_submitted(task.project_url)
-                    if already:
-                        msg = f"تم التجاوز لمنع التكرار — سبق التقديم على هذا الرابط (الحالة: {prev_status})."
-                        control.add_log(f"🛡️ {task.project_title}: {msg}", level="warning")
-                        control.add_result(
-                            SubmitResult(
-                                project_url=task.project_url,
-                                platform=task.platform,
-                                status="skipped_duplicate",
-                                message=msg,
-                            )
-                        )
-                        continue
-
-                    submitter_cls = SUBMITTER_REGISTRY.get(task.platform)
-                    if not submitter_cls:
-                        msg = f"لا توجد وحدة تقديم مفعّلة للمنصة: {task.platform}"
-                        control.add_log(f"❌ {msg}", level="error")
-                        res = SubmitResult(task.project_url, task.platform, "failed", msg)
-                        control.add_result(res)
-                        db.record_submission(
-                            project_url=task.project_url,
-                            project_title=task.project_title,
-                            platform=task.platform,
-                            proposal_text=task.proposal_text,
-                            price=task.price,
-                            duration_days=task.duration_days,
-                            portfolio_link=task.portfolio_link,
-                            mode=task.mode,
-                            status="failed",
-                            error_reason=msg,
-                        )
-                        continue
-
-                    # في وضع Fill-Only نفتح كل مشروع في تبويب منفصل ليبقى جاهزاً لمراجعة المستخدم
-                    if task.mode == "fill_only":
-                        page = context.new_page()
-                    else:
-                        page = context.pages[0] if context.pages else context.new_page()
-
-                    submitter = submitter_cls()
-                    try:
-                        res = submitter.submit_bid(page, task, control)
-                    except Exception as exc:
-                        res = SubmitResult(
+                # 1. قاعدة أمان إلزامية: منع التقديم المزدوج عبر SQLite
+                already, prev_status = db.is_already_submitted(task.project_url)
+                if already:
+                    msg = f"تم التجاوز لمنع التكرار — سبق التقديم على هذا الرابط (الحالة: {prev_status})."
+                    control.add_log(f"🛡️ {task.project_title}: {msg}", level="warning")
+                    control.add_result(
+                        SubmitResult(
                             project_url=task.project_url,
                             platform=task.platform,
-                            status="failed",
-                            message=f"خطأ غير متوقع أثناء التقديم: {exc}",
+                            status="skipped_duplicate",
+                            message=msg,
                         )
-                        control.add_log(f"❌ {task.project_title}: {res.message}", level="error")
-
-                    control.add_result(res)
-
-                    if res.status in {"filled", "submitted", "failed"}:
-                        db.record_submission(
-                            project_url=task.project_url,
-                            project_title=task.project_title,
-                            platform=task.platform,
-                            proposal_text=task.proposal_text,
-                            price=task.price,
-                            duration_days=task.duration_days,
-                            portfolio_link=task.portfolio_link,
-                            mode=task.mode,
-                            status=res.status,
-                            error_reason="" if res.status in {"filled", "submitted"} else res.message,
-                        )
-                    if res.status == "filled":
-                        any_fill_only_done = True
-
-                    # 2. فاصل عشوائي بشري بين المشاريع (30 - 90 ثانية)
-                    if idx < len(tasks) and not control.is_stopped():
-                        wait_sec = random.randint(delay_min, delay_max)
-                        control.add_log(
-                            f"⏳ فاصل أمان بشري لمدة {wait_sec} ثانية قبل الانتقال للمشروع التالي..."
-                        )
-                        deadline = time.time() + wait_sec
-                        while time.time() < deadline:
-                            if control.is_stopped():
-                                break
-                            time.sleep(0.5)
-
-                # في وضع Fill-Only نبقي المتصفح مفتوحاً ليراجع المستخدم التبويبات ويضغط إرسال بنفسه
-                if any_fill_only_done and not control.is_stopped():
-                    control.wait_until_browser_closed_by_user(
-                        "👀 تمت تعبئة جميع المشاريع المحددة. راجع التبويبات المفتوحة في المتصفح واضغط إرسال بنفسك، "
-                        "ثم اضغط زر «إنهاء وإغلاق المتصفح» هنا عند الانتهاء."
                     )
-            finally:
+                    continue
+
+                submitter_cls = SUBMITTER_REGISTRY.get(task.platform)
+                if not submitter_cls:
+                    msg = f"لا توجد وحدة تقديم مفعّلة للمنصة: {task.platform}"
+                    control.add_log(f"❌ {msg}", level="error")
+                    res = SubmitResult(task.project_url, task.platform, "failed", msg)
+                    control.add_result(res)
+                    db.record_submission(
+                        project_url=task.project_url,
+                        project_title=task.project_title,
+                        platform=task.platform,
+                        proposal_text=task.proposal_text,
+                        price=task.price,
+                        duration_days=task.duration_days,
+                        portfolio_link=task.portfolio_link,
+                        mode=task.mode,
+                        status="failed",
+                        error_reason=msg,
+                    )
+                    continue
+
+                # في وضع Fill-Only نفتح كل مشروع في تبويب منفصل ليبقى جاهزاً لمراجعة المستخدم
+                if task.mode == "fill_only":
+                    page = context.new_page()
+                else:
+                    page = context.pages[0] if context.pages else context.new_page()
+
+                submitter = submitter_cls()
                 try:
-                    context.close()
-                except Exception:
-                    pass
+                    res = submitter.submit_bid(page, task, control)
+                except Exception as exc:
+                    res = SubmitResult(
+                        project_url=task.project_url,
+                        platform=task.platform,
+                        status="failed",
+                        message=f"خطأ غير متوقع أثناء التقديم: {exc}",
+                    )
+                    control.add_log(f"❌ {task.project_title}: {res.message}", level="error")
+
+                control.add_result(res)
+
+                if res.status in {"filled", "submitted", "failed"}:
+                    db.record_submission(
+                        project_url=task.project_url,
+                        project_title=task.project_title,
+                        platform=task.platform,
+                        proposal_text=task.proposal_text,
+                        price=task.price,
+                        duration_days=task.duration_days,
+                        portfolio_link=task.portfolio_link,
+                        mode=task.mode,
+                        status=res.status,
+                        error_reason="" if res.status in {"filled", "submitted"} else res.message,
+                    )
+                if res.status == "filled":
+                    any_fill_only_done = True
+
+                # 2. فاصل عشوائي بشري بين المشاريع (30 - 90 ثانية)
+                if idx < len(tasks) and not control.is_stopped():
+                    wait_sec = random.randint(delay_min, delay_max)
+                    control.add_log(
+                        f"⏳ فاصل أمان بشري لمدة {wait_sec} ثانية قبل الانتقال للمشروع التالي..."
+                    )
+                    deadline = time.time() + wait_sec
+                    while time.time() < deadline:
+                        if control.is_stopped():
+                            break
+                        time.sleep(0.5)
+
+            # في وضع Fill-Only نبقي المتصفح مفتوحاً ليراجع المستخدم التبويبات ويضغط إرسال بنفسه
+            if any_fill_only_done and not control.is_stopped():
+                control.wait_until_browser_closed_by_user(
+                    "👀 تمت تعبئة جميع المشاريع المحددة. راجع التبويبات المفتوحة في المتصفح واضغط إرسال بنفسك، "
+                    "ثم اضغط زر «إنهاء وإغلاق المتصفح» هنا عند الانتهاء."
+                )
     except Exception as exc:
         control.add_log(f"❌ تعذر تشغيل المتصفح: {exc}", level="error")
     finally:
@@ -236,40 +257,23 @@ def open_manual_login_session(
     def _login_worker() -> None:
         _ensure_windows_proactor_policy()
         try:
-            from playwright.sync_api import sync_playwright
-        except ImportError:
-            ctrl.add_log(
-                "❌ مكتبة Playwright غير مثبتة. نفّذ: pip install playwright && playwright install chromium",
-                level="error",
-            )
-            ctrl.finish()
-            return
-
-        try:
             ctrl.add_log("🔐 فتح نافذة المتصفح لتسجيل الدخول اليدوي وحفظ الجلسة...")
-            with sync_playwright() as p:
-                context = _launch_persistent_context(p)
-                try:
-                    first = True
-                    for key in platform_keys:
-                        url = PLATFORMS.get(key, {}).get("login_url")
-                        if not url:
-                            continue
-                        page = context.pages[0] if (first and context.pages) else context.new_page()
-                        first = False
-                        try:
-                            page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                        except Exception:
-                            pass
-                    ctrl.wait_until_browser_closed_by_user(
-                        "🔐 سجّل دخولك يدوياً في تبويبات مستقل ونفذلي داخل المتصفح، "
-                        "ثم اضغط زر «إنهاء وإغلاق المتصفح» لحفظ الجلسة في browser_profile/."
-                    )
-                finally:
+            with open_persistent_browser(ctrl) as context:
+                first = True
+                for key in platform_keys:
+                    url = PLATFORMS.get(key, {}).get("login_url")
+                    if not url:
+                        continue
+                    page = context.pages[0] if (first and context.pages) else context.new_page()
+                    first = False
                     try:
-                        context.close()
+                        page.goto(url, wait_until="domcontentloaded", timeout=30000)
                     except Exception:
                         pass
+                ctrl.wait_until_browser_closed_by_user(
+                    "🔐 سجّل دخولك يدوياً في تبويبات المنصات داخل المتصفح، "
+                    "ثم اضغط زر «إنهاء وإغلاق المتصفح» لحفظ الجلسة في browser_profile/."
+                )
         except Exception as exc:
             ctrl.add_log(f"❌ خطأ أثناء فتح متصفح تسجيل الدخول: {exc}", level="error")
         finally:
